@@ -8,7 +8,10 @@
 <style>
     body { margin:0; padding:20px; font-family:sans-serif; background:#0f172a; color:#fff; display:flex; justify-content:center; align-items:center; min-height:100vh; }
     .container { width:100%; max-width:420px; background:#1e293b; padding:30px; border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,0.3); text-align:center; }
-    h1 { color:#38bdf8; margin-bottom:20px; font-size:22px; }
+    h1 { color:#38bdf8; margin-bottom:10px; font-size:22px; }
+    #serverStatusBox { padding:10px; margin-bottom:20px; border-radius:10px; font-size:15px; font-weight:bold; }
+    .ok { background:#0f5132; color:#d1e7dd; border:1px solid #badbcc; }
+    .down { background:#842029; color:#f8d7da; border:1px solid #f5c2c7; }
     select { width:100%; padding:15px; background:#334155; color:#fff; border:1px solid #475569; border-radius:8px; font-size:16px; margin-bottom:20px; }
     .btn { width:100%; padding:15px; margin:10px 0; font-size:16px; border-radius:8px; border:none; font-weight:bold; cursor:pointer; transition:0.2s; }
     .btn-primary { background:#38bdf8; color:#0f172a; }
@@ -22,6 +25,8 @@
 <div class="container">
 
     <h1>SSC CGL 2026 Guard</h1>
+    
+    <div id="serverStatusBox" class="hidden">Checking…</div>
 
     <!-- Setup -->
     <div id="setupSection">
@@ -54,6 +59,7 @@
 </div>
 
 <script>
+/* ------------------------- REGION MAIN URL ------------------------- */
 const regionPortal = {
     "NR": "https://sscnr.nic.in",
     "CR": "https://www.ssc-cr.org",
@@ -66,6 +72,7 @@ const regionPortal = {
     "NWR": "https://www.sscnwr.org"
 };
 
+/* ----------------------- APPLICATION STATUS URL ----------------------- */
 const statusURL = {
     "NR": "https://sscnr.nic.in/newlook/site/Admit_card_Active.html",
     "CR": "https://www.ssc-cr.org/Active_Notice.aspx",
@@ -78,29 +85,38 @@ const statusURL = {
     "NWR": "https://www.sscnwr.org/notice.php"
 };
 
+/* ---------------------- SERVER CHECK FUNCTION ---------------------- */
 async function checkServer(url) {
     const start = Date.now();
     try {
         const response = await fetch(url, { method: "GET" });
         const ms = Date.now() - start;
-        if (!response.ok) return { up: false, ms };
-        return { up: true, ms };
-    } catch (e) {
-        return { up: false, ms: Date.now() - start };
+        if (!response.ok) return { up:false, ms };
+        return { up:true, ms };
+    } catch {
+        return { up:false, ms: Date.now() - start };
     }
 }
 
-async function getStatus(region) {
+/* ---------------------- AUTO REFRESH STATUS ---------------------- */
+async function autoStatus(region){
+    const box = document.getElementById("serverStatusBox");
+    box.classList.remove("hidden");
+    box.innerHTML = "Checking…";
+
     const url = regionPortal[region];
     const result = await checkServer(url);
 
-    if (result.up) {
-        alert("✅ सर्वर चालू है (" + result.ms + " ms)");
+    if(result.up){
+        box.className = "ok";
+        box.innerHTML = "🟢 Server UP | " + result.ms + " ms";
     } else {
-        alert("❌ सर्वर डाउन है (Try Again Later)");
+        box.className = "down";
+        box.innerHTML = "🔴 Server DOWN | Try Later";
     }
 }
 
+/* ----------------------------- UI LOGIC ----------------------------- */
 const setupSection = document.getElementById("setupSection");
 const actionSection = document.getElementById("actionSection");
 const stateSelect = document.getElementById("stateSelect");
@@ -110,6 +126,9 @@ function showDashboard(region){
     setupSection.classList.add("hidden");
     actionSection.classList.remove("hidden");
     welcomeMsg.innerText = `Region: ${region}`;
+
+    autoStatus(region);
+    setInterval(() => autoStatus(region), 15000);
 }
 
 const savedRegion = localStorage.getItem("ssc_region");
@@ -134,7 +153,8 @@ document.getElementById("goRegion").onclick = () => {
 
 document.getElementById("statusBtn").onclick = () => {
     const region = localStorage.getItem("ssc_region");
-    getStatus(region);
+    window.open(statusURL[region], "_blank");
+    autoStatus(region);
 };
 </script>
 

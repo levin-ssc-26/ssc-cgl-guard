@@ -78,6 +78,29 @@ const statusURL = {
     "NWR": "https://www.sscnwr.org/notice.php"
 };
 
+async function checkServer(url) {
+    const start = Date.now();
+    try {
+        const response = await fetch(url, { method: "GET" });
+        const ms = Date.now() - start;
+        if (!response.ok) return { up: false, ms };
+        return { up: true, ms };
+    } catch (e) {
+        return { up: false, ms: Date.now() - start };
+    }
+}
+
+async function getStatus(region) {
+    const url = regionPortal[region];
+    const result = await checkServer(url);
+
+    if (result.up) {
+        alert("✅ सर्वर चालू है (" + result.ms + " ms)");
+    } else {
+        alert("❌ सर्वर डाउन है (Try Again Later)");
+    }
+}
+
 const setupSection = document.getElementById("setupSection");
 const actionSection = document.getElementById("actionSection");
 const stateSelect = document.getElementById("stateSelect");
@@ -111,7 +134,7 @@ document.getElementById("goRegion").onclick = () => {
 
 document.getElementById("statusBtn").onclick = () => {
     const region = localStorage.getItem("ssc_region");
-    window.open(statusURL[region], "_blank");
+    getStatus(region);
 };
 </script>
 
